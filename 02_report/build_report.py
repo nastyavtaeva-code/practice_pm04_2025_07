@@ -11,8 +11,65 @@ from build_report_lib import (
     WHITE, DARK, STAGE_ORG, STAGE_MAIN, STAGE_END,
     FIG, SHOT, RES, SIGN, RHINO,
 )
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
+from pptx.enum.text import MSO_ANCHOR
 from pptx.dml.color import RGBColor
+from pptx.oxml.ns import qn
+
+
+
+# ── нативные блок-схемы по ГОСТ 19.701-90 ────────────────────
+def flow_shape(s, kind, x, y, w, h, text, size=11, bold=False,
+               fill=WHITE):
+    """Фигура схемы: рамка, центрированный текст, без тени."""
+    sh = s.shapes.add_shape(kind, Pt(x), Pt(y), Pt(w), Pt(h))
+    style = sh._element.find(qn("p:style"))
+    if style is not None:          # тема даёт тень — LO растеризует её
+        sh._element.remove(style)  # в картинку и ломает проверки
+    sh.fill.solid()
+    sh.fill.fore_color.rgb = fill
+    sh.line.color.rgb = NAVY
+    sh.line.width = Pt(1.25)
+    sh.shadow.inherit = False
+    tf = sh.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.margin_left = tf.margin_right = Pt(4)
+    tf.margin_top = tf.margin_bottom = Pt(1)
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    r = p.add_run()
+    r.text = text
+    r.font.size = Pt(size)
+    r.font.bold = bold
+    r.font.color.rgb = DARK
+    r.font.name = "Arial"
+    return sh
+
+
+def flow_arrow(s, x1, y1, x2, y2, head=True, head_len="med"):
+    """Ортогональный переход со стрелкой-треугольником."""
+    c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT,
+                               Pt(x1), Pt(y1), Pt(x2), Pt(y2))
+    style = c._element.find(qn("p:style"))
+    if style is not None:
+        c._element.remove(style)
+    c.line.color.rgb = NAVY
+    c.line.width = Pt(1.25)
+    if head:
+        ln = c.line._get_or_add_ln()
+        tail = ln.makeelement(qn("a:tailEnd"),
+                              {"type": "triangle", "w": "med",
+                               "len": head_len})
+        ln.append(tail)
+    return c
+
+
+def flow_label(s, x, y, text, size=10.5, w=20):
+    """Подпись ветви «да»/«нет»: рядом со стрелкой, не поверх неё."""
+    tf = txbox(s, Pt(x), Pt(y), Pt(w), Pt(14))
+    para(tf, text, size, DARK, first=True, align=PP_ALIGN.CENTER,
+         space_after=0)
 
 # =====================================================================
 # СЛАЙД 1 — ТИТУЛ
@@ -425,7 +482,7 @@ def slide_infobase():
 # СЛАЙД 13 — ФОРМА АВТОРИЗАЦИИ
 # =====================================================================
 def slide_auth():
-    s = new_slide(STAGE_MAIN, "Организация доступа персонала к конфиденциальной информации")
+    s = new_slide(STAGE_MAIN, "Организация доступа к конфиденциальной информации")
     tf = txbox(s, ML, Pt(112), Pt(380), Pt(300))
     para(tf, "Для работы с корпоративной системой сотрудникам необходимо "
              "пройти процесс авторизации, который определяет права доступа "
@@ -515,8 +572,7 @@ def slide_base():
 # СЛАЙД 16 — ОРГАНИЗАЦИОННАЯ СТРУКТУРА
 # =====================================================================
 def slide_org():
-    s = new_slide(STAGE_MAIN, "Производственная структура и организационная "
-                              "схема управления предприятием")
+    s = new_slide(STAGE_MAIN, "Производственная структура предприятия и управление")
     pic_fit(s, f"{FIG}/fig4_org.png", ML, Pt(104), W - 2 * ML, Pt(400))
     caption(s, "Рисунок 4 — Организационная структура образовательной "
                "организации (базы практики)",
@@ -643,11 +699,40 @@ def slide_21b():
 # СЛАЙД 20 — БЛОК-СХЕМА 2.1 (ГОСТ)
 # =====================================================================
 def slide_flow21():
-    s = new_slide(STAGE_MAIN, "Алгоритм обработки экономических данных",
+    s = new_slide(STAGE_MAIN, "Алгоритм решения квадратного уравнения",
                   "Блочная схема по ГОСТ 19.701-90")
-    pic_fit(s, f"{FIG}/fig5_algo_21.png", ML + Pt(40), Pt(118), Pt(330), Pt(410))
-    caption(s, "Рисунок 7 — Блок-схема алгоритма анализа данных (2.1)",
-            ML + Pt(40), Pt(532), Pt(330))
+    cx = 170.0  # ось схемы
+    flow_shape(s, MSO_SHAPE.OVAL, cx - 60, 118, 120, 32,
+               "Начало", bold=True, fill=LIGHT)
+    flow_arrow(s, cx, 150, cx, 168, head_len="sm")
+    flow_shape(s, MSO_SHAPE.PARALLELOGRAM, cx - 105, 168, 210, 38,
+               "Ввод a, b, c")
+    flow_arrow(s, cx, 206, cx, 224, head_len="sm")
+    flow_shape(s, MSO_SHAPE.RECTANGLE, cx - 115, 224, 230, 38,
+               "Вычислить D = b² − 4ac")
+    flow_arrow(s, cx, 262, cx, 280, head_len="sm")
+    flow_shape(s, MSO_SHAPE.DIAMOND, cx - 75, 280, 150, 52,
+               "D ≥ 0?")
+    # ветвь «нет» — вправо, рельс входит в «Конец» сбоку
+    flow_label(s, 251, 288, "нет")
+    flow_arrow(s, cx + 75, 306, 276, 306, head_len="sm")
+    flow_shape(s, MSO_SHAPE.RECTANGLE, 276, 286, 130, 40,
+               "Корней нет", size=10.5)
+    flow_arrow(s, 341, 326, 341, 486, head=False)
+    flow_arrow(s, 341, 486, 230, 486, head_len="sm")
+    # ветвь «да» — вниз по основной оси
+    flow_label(s, 178, 340, "да")
+    flow_arrow(s, cx, 332, cx, 358, head_len="sm")
+    flow_shape(s, MSO_SHAPE.RECTANGLE, cx - 115, 358, 230, 38,
+               "Вычислить x1, x2")
+    flow_arrow(s, cx, 396, cx, 414, head_len="sm")
+    flow_shape(s, MSO_SHAPE.PARALLELOGRAM, cx - 105, 414, 210, 38,
+               "Вывод x1, x2")
+    flow_arrow(s, cx, 452, cx, 470, head_len="sm")
+    flow_shape(s, MSO_SHAPE.OVAL, cx - 60, 470, 120, 32,
+               "Конец", bold=True, fill=LIGHT)
+    caption(s, "Рисунок 7 — Алгоритм решения квадратного уравнения",
+            Pt(66), Pt(532), Pt(330))
 
     tf = txbox(s, ML + Pt(420), Pt(126), Pt(350), Pt(400))
     para(tf, "Условные обозначения (ГОСТ 19.701-90):", 13, NAVY, bold=True,
@@ -662,11 +747,10 @@ def slide_flow21():
         _sr(p.add_run(), "•  ", 12, RED)
         _sr(p.add_run(), txt, 12, DARK)
     para(tf, "Алгоритм", 13, NAVY, bold=True, space_before=8, space_after=6)
-    para(tf, "1. Прочитать CSV-файл. 2. Рассчитать описательную статистику. "
-             "3. Проверить пропуски (при наличии — исключить строки). "
-             "4. Построить матрицу корреляций. 5. Оценить модель МНК. "
-             "6. Отделить значимые факторы (p < 0,05). 7. Сохранить графики "
-             "и метрики. 8. Конец.",
+    para(tf, "1. Ввести коэффициенты a, b, c. 2. Вычислить дискриминант "
+             "D = b² − 4ac. 3. Если D ≥ 0 — вычислить корни x1, x2, "
+             "иначе сообщить, что корней нет. 4. Вывести результат. "
+             "5. Конец.",
          12, DARK, space_after=0, line=1.2)
     footer(s)
 
@@ -795,23 +879,64 @@ def slide_25():
 def slide_flow_crud():
     s = new_slide(STAGE_MAIN, "Алгоритм обработки данных формы задачи",
                   "Блочная схема по ГОСТ 19.701-90")
-    pic_fit(s, f"{FIG}/fig6_crud.png", ML + Pt(40), Pt(118), Pt(330),
-            Pt(410))
-    caption(s, "Рисунок 12 — Блок-схема алгоритма обработки задачи "
-               "(2.2–2.5)",
-            ML + Pt(40), Pt(532), Pt(330))
+    cx = 170.0  # ось схемы
+    flow_shape(s, MSO_SHAPE.OVAL, cx - 55, 118, 110, 22,
+               "Начало", size=10.5, bold=True, fill=LIGHT)
+    flow_arrow(s, cx, 140, cx, 148, head_len="sm")
+    flow_shape(s, MSO_SHAPE.PARALLELOGRAM, cx - 120, 148, 240, 30,
+               "Выбор операции C/R/U/D", size=10.5)
+    flow_arrow(s, cx, 178, cx, 186, head_len="sm")
+    flow_shape(s, MSO_SHAPE.DIAMOND, cx - 75, 186, 150, 42,
+               "Создание?", size=10.5)
+    flow_arrow(s, cx, 228, cx, 252)
+    flow_shape(s, MSO_SHAPE.DIAMOND, cx - 75, 252, 150, 42,
+               "Чтение?", size=10.5)
+    flow_arrow(s, cx, 294, cx, 318)
+    flow_shape(s, MSO_SHAPE.DIAMOND, cx - 75, 318, 150, 42,
+               "Изменение?", size=10.5)
+    flow_arrow(s, cx, 360, cx, 384)
+    flow_shape(s, MSO_SHAPE.RECTANGLE, cx - 90, 384, 180, 28,
+               "Удалить задачу", size=10.5)
+    flow_arrow(s, cx, 412, cx, 420, head_len="sm")
+    flow_shape(s, MSO_SHAPE.RECTANGLE, cx - 100, 420, 200, 28,
+               "Сохранение данных", size=10.5)
+    flow_arrow(s, cx, 448, cx, 456, head_len="sm")
+    flow_shape(s, MSO_SHAPE.PARALLELOGRAM, cx - 105, 456, 210, 30,
+               "Вывод результата", size=10.5)
+    flow_arrow(s, cx, 486, cx, 494, head_len="sm")
+    flow_shape(s, MSO_SHAPE.OVAL, cx - 55, 494, 110, 22,
+               "Конец", size=10.5, bold=True, fill=LIGHT)
+
+    # ветви «да»: ромб → действие справа, сток в правый рельс
+    flow_arrow(s, 398, 232, 398, 434, head=False)
+    for label_y, op_y, text in ((207, 190, "Создать задачу"),
+                                (273, 256, "Показать задачи"),
+                                (339, 322, "Изменить задачу")):
+        flow_label(s, 250, label_y - 18, "да")
+        flow_arrow(s, cx + 75, label_y, 274, label_y, head_len="sm")
+        flow_shape(s, MSO_SHAPE.RECTANGLE, 274, op_y, 120, 34,
+                   text, size=10.5)
+        flow_arrow(s, 334, op_y + 34, 334, op_y + 42, head=False)
+        flow_arrow(s, 334, op_y + 42, 398, op_y + 42, head_len="sm")
+    flow_arrow(s, 398, 434, 270, 434, head_len="sm")
+
+    # ветви «нет»: подпись в зазоре справа от вертикального перехода
+    for y in (234, 300, 366):
+        flow_label(s, 176, y, "нет")
+
+    caption(s, "Рисунок 12 — Блок-схема обработки задачи (CRUD)",
+            Pt(59), Pt(532), Pt(330))
 
     tf = txbox(s, ML + Pt(420), Pt(126), Pt(350), Pt(400))
     para(tf, "Согласование со схемой программы:", 13, NAVY, bold=True,
          first=True, space_after=7)
-    for txt in ["ввод данных формы — параллелограмм ввода;",
-                "проверка обязательных полей — условие: при ошибке "
-                "возврат к вводу с сообщением;",
-                "проверка авторизации — условие: при отказе переход "
-                "к форме входа;",
-                "операция CRUD — действие над записью в БД;",
-                "проверка успеха — условие: при сбое вывод текста ошибки;",
-                "обновление списка на экране — вывод и конец."]:
+    for txt in ["выбор операции над задачей — параллелограмм ввода;",
+                "вид операции — три условия: создание, чтение, "
+                "изменение;",
+                "ветвь «да» каждого условия — действие над записью;",
+                "ветвь «нет» последнего условия — удаление задачи;",
+                "все операции сходятся в сохранении записи;",
+                "вывод результата — параллелограмм, конец — эллипс."]:
         p = para(tf, "", 12, DARK, space_after=5, line=1.15)
         from build_report_lib import set_run as _sr
         _sr(p.add_run(), "•  ", 12, RED)
@@ -832,7 +957,7 @@ def slide_testing():
     rows = [
         ("2.1 Python", "Запуск на реальных данных (200 строк)",
          "Пустой/отсутствующий файл, пропуски, нечисловые значения",
-         "200 строк, 0 пропусков; граничные файлы обработаны с сообщением"),
+         "15/15: 200 строк, 0 пропусков; граничные файлы обработаны с сообщением"),
         ("2.2 React+PHP", "HTTP-запросы к API (curl), сборка Vite",
          "Пустое title, неверный status, удалённая задача, нет id",
          "12/12: коды 200/201/400/404 корректны, сборка успешна"),

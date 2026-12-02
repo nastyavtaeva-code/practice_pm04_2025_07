@@ -23,10 +23,10 @@
 │   ├── 2.2_react_php/           # ИС «Менеджер задач»: React + PHP
 │   │   ├── backend/api.php      #   REST API (GET/POST/PUT/DELETE), SQLite, CORS
 │   │   └── frontend/            #   клиент на React + Vite (npm run build)
-│   ├── 2.3_python_js/           # Клиент-серверное приложение: Flask + JS
+│   ├── 2.3_python_js/           # Клиент-серверное приложение: Flask + React
 │   │   ├── server.py            #   JSON API, PBKDF2-хеши, токены, изоляция данных
 │   │   ├── frontend/            #   клиент на React (Vite)
-│   │   └── static/dist/         #   собраный клиент (отдаётся Flask)
+│   │   └── static/dist/         #   собранный клиент (отдаётся Flask)
 │   ├── 2.4_php_html_css/        # Динамическое приложение: PHP + HTML + CSS
 │   │   ├── index.php, login.php, register.php, task_form.php, delete.php
 │   │   ├── includes/            #   общий модуль БД/сессий/CSRF, шаблоны
@@ -35,9 +35,9 @@
 │       ├── submit.php           #   серверная валидация + SQLite
 │       ├── router.php           #   роутер встроенного PHP-сервера
 │       └── frontend/            #   React-форма с клиентской валидацией
-├── tests/                       # автотесты (bash + curl): 61 проверка
+├── tests/                       # автотесты (bash + curl): 81 проверка
 ├── assets/                      # рисунки для отчёта, скриншоты приложений
-├── 02_report/                   # отчёт-презентация (.pptx + .pdf)
+├── 02_report/                   # отчёт-презентация (.pptx + .pdf), сборка build_report*.py
 └── README.md
 ```
 

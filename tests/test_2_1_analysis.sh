@@ -6,13 +6,15 @@
 set -u
 cd "$(dirname "$0")/../src/2.1_python_analysis"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+OUT="$TMP/out"          # все прогоны пишутся СЮДА, results/ не трогаем
+mkdir -p "$OUT"
 pass=0; fail=0
 
 ok()   { pass=$((pass+1)); echo "  OK  $1"; }
 bad()  { fail=$((fail+1)); echo "  FAIL $1"; }
 
-run() { # run <файл> — возвращает код выхода, stdout/stderr в /tmp/t21_*
-  python3 analysis.py "$1" >/tmp/t21_out 2>/tmp/t21_err
+run() { # run <файл> — код выхода; stdout/stderr в /tmp/t21_*, вывод в $OUT
+  python3 analysis.py "$1" "$OUT" >/tmp/t21_out 2>/tmp/t21_err
   echo $?
 }
 
@@ -24,9 +26,9 @@ grep -q "Загружено наблюдений: 200" /tmp/t21_out \
   && ok "ШТАТНЫЙ: загружено 200 наблюдений" || bad "ШТАТНЫЙ: нет строки о 200 наблюдениях"
 grep -q "Пропущенных значений: 0" /tmp/t21_out \
   && ok "ШТАТНЫЙ: пропусков нет" || bad "ШТАТНЫЙ: нет строки о пропусках"
-grep -q '"r2": 0.89' results/metrics.json \
+grep -q '"r2": 0.89' "$OUT/metrics.json" \
   && ok "ШТАТНЫЙ: metrics.json содержит R² ≈ 0,897" || bad "ШТАТНЫЙ: R² не найден в metrics.json"
-n_png=$(find results -name '*.png' | wc -l)
+n_png=$(find "$OUT" -name '*.png' | wc -l)
 [ "$n_png" -ge 5 ] && ok "ШТАТНЫЙ: сохранено графиков ($n_png ≥ 5)" \
                    || bad "ШТАТНЫЙ: графиков всего $n_png"
 

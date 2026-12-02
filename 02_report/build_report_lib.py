@@ -18,7 +18,8 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.oxml.ns import qn
 
 # ------------------------------------------------------------------ константы
-BASE = "/home/user/practice"
+import os as _os
+BASE = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))  # корень репозитория
 FIG = f"{BASE}/assets/figures"
 SHOT = f"{BASE}/assets/screenshots"
 RES = f"{BASE}/src/2.1_python_analysis/results"
@@ -157,7 +158,7 @@ def footer(slide):
     _page["n"] += 1
     n = _page["n"]
     rect(slide, ML, Pt(556), W - 2 * ML, Pt(0.8), fill=RGBColor(0xD8, 0xDE, 0xE8))
-    tf = txbox(slide, ML, Pt(562), Pt(330), Pt(14))
+    tf = txbox(slide, ML, Pt(562), Pt(255), Pt(14))
     para(tf, "Учебная практика · ПМ.04 Основы программирования", 8.5, LGRAY,
          first=True, space_after=0)
     tf2 = txbox(slide, W / 2 - Pt(120), Pt(562), Pt(240), Pt(14))
@@ -168,9 +169,17 @@ def footer(slide):
 
 
 def slide_title(slide, title, subtitle=None):
-    """Заголовок контентного слайда + красная линейка."""
+    """Заголовок контентного слайда + красная линейка.
+
+    Кегль подбирается автоматически, чтобы заголовок не переносился
+    на вторую строку (перенос наваливался на красную линейку/контент).
+    """
+    size = 23
+    box_w_pt = (W - 2 * ML) / 12700          # ширина строки в пунктах
+    while size > 15 and len(title) * 0.64 * size > box_w_pt:
+        size -= 1
     tf = txbox(slide, ML, Pt(56), W - 2 * ML, Pt(30))
-    para(tf, title, 23, NAVY, bold=True, first=True, space_after=0, line=1.0)
+    para(tf, title, size, NAVY, bold=True, first=True, space_after=0, line=1.0)
     rect(slide, ML, Pt(90), Pt(54), Pt(3), fill=RED)
     if subtitle:
         tf2 = txbox(slide, ML, Pt(98), W - 2 * ML, Pt(18))

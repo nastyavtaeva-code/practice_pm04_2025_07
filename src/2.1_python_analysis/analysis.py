@@ -9,6 +9,10 @@
 (200 наблюдений, тыс. долл. бюджета и тыс. ед. продаж).
 Файл data/Advertising.csv поставляется вместе с проектом.
 
+Запуск: python3 analysis.py [файл.csv] [каталог_вывода]
+Каталог по умолчанию — results/; тесты передают временный каталог,
+чтобы не затирать реальные результаты.
+
 Сторонние библиотеки: numpy, scipy, matplotlib.
 """
 
@@ -139,7 +143,8 @@ def fmt(v, d=4):
     return f"{v:.{d}f}"
 
 
-def main(path=DATA):
+def main(path=DATA, out=RES):
+    os.makedirs(out, exist_ok=True)
     data = load_data(path)
     if data.shape[1] != 4:
         raise DataError(
@@ -211,7 +216,7 @@ def main(path=DATA):
     ax.set_title("Корреляционная матрица (Пирсон)")
     fig.colorbar(im, fraction=0.046, pad=0.04)
     fig.tight_layout()
-    fig.savefig(os.path.join(RES, "correlation_matrix.png"))
+    fig.savefig(os.path.join(out, "correlation_matrix.png"))
     plt.close(fig)
 
     # Рис. Б. Диаграммы рассеяния факторов vs продаж
@@ -223,7 +228,7 @@ def main(path=DATA):
         ax.set_title(f"r = {r:.2f}")
     fig.suptitle("Зависимость продаж от рекламных бюджетов", y=1.02)
     fig.tight_layout()
-    fig.savefig(os.path.join(RES, "scatter_factors.png"), bbox_inches="tight")
+    fig.savefig(os.path.join(out, "scatter_factors.png"), bbox_inches="tight")
     plt.close(fig)
 
     # Рис. В. Регрессия sales ~ TV с линией тренда
@@ -236,7 +241,7 @@ def main(path=DATA):
     ax.set_title("Влияние ТВ-рекламы на продажи")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(os.path.join(RES, "regression_tv.png"))
+    fig.savefig(os.path.join(out, "regression_tv.png"))
     plt.close(fig)
 
     # Рис. Г. Фактические vs предсказанные (множественная модель)
@@ -249,7 +254,7 @@ def main(path=DATA):
     ax.set_title("Множественная модель: факт vs прогноз")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(os.path.join(RES, "fitted_vs_actual.png"))
+    fig.savefig(os.path.join(out, "fitted_vs_actual.png"))
     plt.close(fig)
 
     # Рис. Д. Столбчатая диаграмма стандартизированных коэффициентов
@@ -263,7 +268,7 @@ def main(path=DATA):
     ax.set_ylabel("стандартиз. коэффициент")
     ax.set_title("Вклад факторов в продажи (стандартиз.)")
     fig.tight_layout()
-    fig.savefig(os.path.join(RES, "std_coefficients.png"))
+    fig.savefig(os.path.join(out, "std_coefficients.png"))
     plt.close(fig)
 
     # ---------- СОХРАНЕНИЕ МЕТРИК ----------
@@ -281,9 +286,9 @@ def main(path=DATA):
         "regression_tv": {"beta0": reg1["beta"][0], "beta1": reg1["beta"][1],
                           "r2": reg1["r2"]},
     }
-    with open(os.path.join(RES, "metrics.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out, "metrics.json"), "w", encoding="utf-8") as f:
         json.dump(metrics, f, ensure_ascii=False, indent=2)
-    print("\nГрафики и метрики сохранены в папку results/")
+    print(f"\nГрафики и метрики сохранены в каталоге {out}")
 
     # Краткий вывод для отчёта
     print("\n--- ВЫВОДЫ ---")
@@ -294,7 +299,8 @@ def main(path=DATA):
 
 if __name__ == "__main__":
     try:
-        main(sys.argv[1] if len(sys.argv) > 1 else DATA)
+        main(sys.argv[1] if len(sys.argv) > 1 else DATA,
+             sys.argv[2] if len(sys.argv) > 2 else RES)
     except DataError as exc:
         print(f"ОШИБКА ДАННЫХ: {exc}", file=sys.stderr)
         sys.exit(1)
