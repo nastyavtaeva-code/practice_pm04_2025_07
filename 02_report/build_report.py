@@ -699,8 +699,8 @@ def slide_21b():
 # СЛАЙД 20 — БЛОК-СХЕМА 2.1 (ГОСТ)
 # =====================================================================
 def slide_flow21():
-    s = new_slide(STAGE_MAIN, "Алгоритм решения квадратного уравнения",
-                  "Блочная схема по ГОСТ 19.701-90")
+    s = new_slide(STAGE_MAIN, "Пример блок-схемы по ГОСТ 19.701-90",
+                  "Правила выполнения и условные обозначения")
     cx = 170.0  # ось схемы
     flow_shape(s, MSO_SHAPE.OVAL, cx - 60, 118, 120, 32,
                "Начало", bold=True, fill=LIGHT)
@@ -731,7 +731,7 @@ def slide_flow21():
     flow_arrow(s, cx, 452, cx, 470, head_len="sm")
     flow_shape(s, MSO_SHAPE.OVAL, cx - 60, 470, 120, 32,
                "Конец", bold=True, fill=LIGHT)
-    caption(s, "Рисунок 7 — Алгоритм решения квадратного уравнения",
+    caption(s, "Рисунок 7 — Пример блок-схемы по ГОСТ 19.701-90",
             Pt(66), Pt(532), Pt(330))
 
     tf = txbox(s, ML + Pt(420), Pt(126), Pt(350), Pt(400))
@@ -746,7 +746,7 @@ def slide_flow21():
         from build_report_lib import set_run as _sr
         _sr(p.add_run(), "•  ", 12, RED)
         _sr(p.add_run(), txt, 12, DARK)
-    para(tf, "Алгоритм", 13, NAVY, bold=True, space_before=8, space_after=6)
+    para(tf, "Алгоритм (учебный пример)", 13, NAVY, bold=True, space_before=8, space_after=6)
     para(tf, "1. Ввести коэффициенты a, b, c. 2. Вычислить дискриминант "
              "D = b² − 4ac. 3. Если D ≥ 0 — вычислить корни x1, x2, "
              "иначе сообщить, что корней нет. 4. Вывести результат. "
