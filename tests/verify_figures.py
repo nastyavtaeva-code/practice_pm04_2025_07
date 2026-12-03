@@ -19,7 +19,10 @@ from PIL import Image
 from pptx import Presentation
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PPTX = os.path.join(ROOT, "02_report", "отчёт_ПМ04_Арташина.pptx")
+# «ё» в имени файла разными ОС записывается по-разному (NFC/NFD) — берём первый .pptx
+PPTX = next(os.path.join(ROOT, "02_report", f)
+            for f in sorted(os.listdir(os.path.join(ROOT, "02_report")))
+            if f.endswith(".pptx"))(ROOT, "02_report", "отчёт_ПМ04_Арташина.pptx")
 RESULTS = os.path.join(ROOT, "src", "2.1_python_analysis", "results")
 METRICS = os.path.join(RESULTS, "metrics.json")
 TOL = 0.01  # 1 % пикселей
