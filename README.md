@@ -80,6 +80,16 @@ cd .. && php -S localhost:8085 router.php   # http://localhost:8085
 
 ## Тесты
 
+Перед первым запуском соберите фронтенды (нужен Node.js ≥ 18):
+
+```bash
+cd src/2.2_react_php/frontend && npm install && npm run build
+cd ../../2.3_python_js/frontend && npm install && npm run build
+cd ../../2.5_react_html_css/frontend && npm install && npm run build
+```
+
+Затем запустите тесты:
+
 ```bash
 bash tests/test_2_1_analysis.sh # 15 проверок: запуск + граничные входные файлы
 bash tests/test_2_2_api.sh      # 12 проверок: CRUD, поиск, фильтр, границы
